@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Remote Fedora Control Panel</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      width: 100%;
+      max-width: 400px;
+      padding: 24px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid #f0f0f0;
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: #f0f0f0;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #666;
+    }
+
+    .status-badge.connected {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status-badge.disconnected {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .section {
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #999;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .volume-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .volume-icon {
+      font-size: 20px;
+      min-width: 24px;
+      text-align: center;
+    }
+
+    .volume-slider {
+      flex: 1;
+      height: 6px;
+      border-radius: 3px;
+      background: #e0e0e0;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #667eea;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+      transition: all 0.2s;
+    }
+
+    .volume-slider::-webkit-slider-thumb:hover {
+      background: #764ba2;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.6);
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #667eea;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+      transition: all 0.2s;
+    }
+
+    .volume-slider::-moz-range-thumb:hover {
+      background: #764ba2;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.6);
+    }
+
+    .volume-value {
+      min-width: 40px;
+      text-align: right;
+      font-weight: 600;
+      color: #333;
+      font-size: 14px;
+    }
+
+    .button-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .button-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .button-primary:hover {
+      background: #764ba2;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .button-primary:active {
+      transform: scale(0.98);
+    }
+
+    .button-secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    .button-secondary:hover {
+      background: #e0e0e0;
+    }
+
+    .button-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .button-danger {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .button-danger:hover {
+      background: #f5c6cb;
+    }
+
+    .button-danger:active {
+      transform: scale(0.98);
+    }
+
+    .device-selector {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #333;
+      background: white;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .device-selector:hover {
+      border-color: #667eea;
+      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+    }
+
+    .device-selector:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .command-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      color: #333;
+      background: white;
+      transition: all 0.2s;
+    }
+
+    .command-input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .command-output {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 12px;
+      color: #333;
+      max-height: 120px;
+      overflow-y: auto;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    .command-output.error {
+      background: #fff5f5;
+      border-color: #f8d7da;
+      color: #721c24;
+    }
+
+    .command-output.success {
+      background: #f0fdf4;
+      border-color: #d4edda;
+      color: #155724;
+    }
+
+    .preset-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: white;
+      font-size: 12px;
+      font-weight: 500;
+      color: #333;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .preset-btn:hover {
+      background: #f9f9f9;
+      border-color: #667eea;
+      color: #667eea;
+    }
+
+    .preset-btn:active {
+      transform: scale(0.95);
+    }
+
+    .error-message {
+      background: #fff5f5;
+      border: 1px solid #f8d7da;
+      border-radius: 8px;
+      padding: 12px;
+      color: #721c24;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: blink 1.4s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    .disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🎵 Control Panel</h1>
+      <div class="status-badge" id="statusBadge">
+        <span class="status-dot"></span>
+        <span id="statusText">Connecting...</span>
+      </div>
+    </div>
+
+    <div id="errorMessage" class="error-message" style="display: none;"></div>
+
+    <!-- Volume Control Section -->
+    <div class="section">
+      <div class="section-title">Volume Control</div>
+      <div class="control-group">
+        <div class="volume-control">
+          <div class="volume-icon" id="volumeIcon">🔊</div>
+          <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="50">
+          <div class="volume-value"><span id="volumeValue">50</span>%</div>
+        </div>
+        <div class="button-group">
+          <button class="button button-secondary" id="decreaseBtn">⬇️ -5%</button>
+          <button class="button button-secondary" id="increaseBtn">⬆️ +5%</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Presets -->
+    <div class="section">
+      <div class="section-title">Quick Presets</div>
+      <div class="preset-buttons">
+        <button class="preset-btn" data-volume="0">🔇 Mute</button>
+        <button class="preset-btn" data-volume="25">🔉 Quiet</button>
+        <button class="preset-btn" data-volume="50">🔊 Normal</button>
+        <button class="preset-btn" data-volume="100">📢 Max</button>
+      </div>
+    </div>
+
+    <!-- Device Selection -->
+    <div class="section">
+      <div class="section-title">Audio Device</div>
+      <select id="deviceSelector" class="device-selector">
+        <option value="">Loading devices...</option>
+      </select>
+    </div>
+
+    <!-- Mute Control -->
+    <div class="section">
+      <div class="section-title">Audio Control</div>
+      <div class="button-group">
+        <button class="button button-primary" id="muteBtn">🔊 Mute</button>
+        <button class="button button-danger" id="refreshBtn">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <!-- Custom Command -->
+    <div class="section">
+      <div class="section-title">Custom Command</div>
+      <div class="control-group">
+        <input type="text" id="commandInput" class="command-input" placeholder="e.g., wpctl status">
+        <button class="button button-primary" id="executeBtn">Execute</button>
+        <div id="commandOutput" class="command-output" style="display: none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    const elements = {
+      statusBadge: document.getElementById('statusBadge'),
+      statusText: document.getElementById('statusText'),
+      errorMessage: document.getElementById('errorMessage'),
+      volumeSlider: document.getElementById('volumeSlider'),
+      volumeValue: document.getElementById('volumeValue'),
+      volumeIcon: document.getElementById('volumeIcon'),
+      deviceSelector: document.getElementById('deviceSelector'),
+      commandInput: document.getElementById('commandInput'),
+      commandOutput: document.getElementById('commandOutput'),
+      muteBtn: document.getElementById('muteBtn'),
+      increaseBtn: document.getElementById('increaseBtn'),
+      decreaseBtn: document.getElementById('decreaseBtn'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      executeBtn: document.getElementById('executeBtn'),
+    };
+
+    let isConnected = false;
+    let currentVolume = 50;
+
+    function updateVolumeIcon(volume) {
+      if (volume === 0) {
+        elements.volumeIcon.textContent = '🔇';
+      } else if (volume < 33) {
+        elements.volumeIcon.textContent = '🔉';
+      } else if (volume < 66) {
+        elements.volumeIcon.textContent = '🔊';
+      } else {
+        elements.volumeIcon.textContent = '🔊';
+      }
+    }
+
+    function setStatus(connected, message) {
+      isConnected = connected;
+      elements.statusBadge.className = `status-badge ${connected ? 'connected' : 'disconnected'}`;
+      elements.statusText.textContent = message;
+      
+      const controls = document.querySelectorAll('.button, .device-selector, .volume-slider, .command-input');
+      controls.forEach(ctrl => {
+        ctrl.disabled = !connected;
+        if (!connected) {
+          ctrl.classList.add('disabled');
+        } else {
+          ctrl.classList.remove('disabled');
+        }
+      });
+    }
+
+    function showError(message) {
+      elements.errorMessage.textContent = message;
+      elements.errorMessage.style.display = 'block';
+      setTimeout(() => {
+        elements.errorMessage.style.display = 'none';
+      }, 5000);
+    }
+
+    function showCommandOutput(output, isError = false) {
+      elements.commandOutput.textContent = output;
+      elements.commandOutput.className = `command-output ${isError ? 'error' : 'success'}`;
+      elements.commandOutput.style.display = 'block';
+    }
+
+    async function updateState() {
+      try {
+        const state = await ipcRenderer.invoke('tray:get-state');
+        console.log('[ControlPanel] State received:', state);
+        
+        if (state.isConnected) {
+          console.log('[ControlPanel] Connected! Setting status and devices');
+          setStatus(true, '✅ Connected');
+          currentVolume = state.volume;
+          elements.volumeSlider.value = state.volume;
+          elements.volumeValue.textContent = state.volume;
+          updateVolumeIcon(state.volume);
+          
+          updateDeviceSelector(state.devices);
+        } else {
+          console.log('[ControlPanel] Not connected');
+          setStatus(false, '❌ Disconnected');
+          if (state.lastError) {
+            showError(state.lastError);
+          }
+        }
+      } catch (error) {
+        console.error('[ControlPanel] updateState error:', error);
+        setStatus(false, '❌ Error');
+        showError(error.message);
+      }
+    }
+
+    function updateDeviceSelector(devices) {
+      const sinkDevices = devices.filter(d => d.type === 'sink');
+      const currentValue = elements.deviceSelector.value;
+      
+      elements.deviceSelector.innerHTML = sinkDevices.map(device => 
+        `<option value="${device.id}" ${device.isDefault ? 'selected' : ''}>${device.name}</option>`
+      ).join('');
+      
+      if (sinkDevices.length === 0) {
+        elements.deviceSelector.innerHTML = '<option value="">No devices found</option>';
+      }
+    }
+
+    // Volume slider
+    elements.volumeSlider.addEventListener('input', (e) => {
+      const volume = parseInt(e.target.value);
+      elements.volumeValue.textContent = volume;
+      updateVolumeIcon(volume);
+    });
+
+    elements.volumeSlider.addEventListener('change', async (e) => {
+      const volume = parseInt(e.target.value);
+      try {
+        await ipcRenderer.invoke('tray:set-volume', volume);
+        await updateState();
+      } catch (error) {
+        showError(error.message);
+        await updateState();
+      }
+    });
+
+    // Volume buttons
+    elements.increaseBtn.addEventListener('click', async () => {
+      try {
+        await ipcRenderer.invoke('tray:increase-volume');
+        await updateState();
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+
+    elements.decreaseBtn.addEventListener('click', async () => {
+      try {
+        await ipcRenderer.invoke('tray:decrease-volume');
+        await updateState();
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+
+    // Preset buttons
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const volume = parseInt(btn.dataset.volume);
+        try {
+          await ipcRenderer.invoke('tray:set-volume', volume);
+          await updateState();
+        } catch (error) {
+          showError(error.message);
+        }
+      });
+    });
+
+    // Device selector
+    elements.deviceSelector.addEventListener('change', async (e) => {
+      const deviceId = e.target.value;
+      if (!deviceId) return;
+      
+      try {
+        await ipcRenderer.invoke('tray:set-device', parseInt(deviceId));
+        await updateState();
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+
+    // Mute button
+    elements.muteBtn.addEventListener('click', async () => {
+      try {
+        await ipcRenderer.invoke('tray:toggle-mute');
+        await updateState();
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+
+    // Refresh button
+    elements.refreshBtn.addEventListener('click', async () => {
+      await updateState();
+    });
+
+    // Execute custom command
+    elements.executeBtn.addEventListener('click', async () => {
+      const command = elements.commandInput.value.trim();
+      if (!command) {
+        showError('Please enter a command');
+        return;
+      }
+
+      try {
+        elements.executeBtn.disabled = true;
+        elements.executeBtn.textContent = '⏳ Executing...';
+        
+        const result = await ipcRenderer.invoke('control-panel:execute-command', command);
+        showCommandOutput(result.output, result.error);
+        
+        if (!result.error) {
+          await updateState();
+        }
+      } catch (error) {
+        showCommandOutput(error.message, true);
+      } finally {
+        elements.executeBtn.disabled = false;
+        elements.executeBtn.textContent = 'Execute';
+      }
+    });
+
+    // Allow Enter key to execute command
+    elements.commandInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        elements.executeBtn.click();
+      }
+    });
+
+    // Initial state
+    console.log('[ControlPanel] Script loaded, ipcRenderer available:', typeof ipcRenderer !== 'undefined');
+    updateState();
+
+    // Refresh state every 500ms for faster updates
+    setInterval(updateState, 500);
+  </script>
+</body>
+</html>
